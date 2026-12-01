@@ -5,7 +5,8 @@ import { createBlobsStore } from '../../src/blobs-store.js';
 import { DAYS, guestSource, parse, walk } from '../../src/parser.js';
 import { createStageReader, DEFAULT_LIMITS } from '../../../soma-play/server/stage-read.js';
 import { createVideoReader, VIDEO_LIMITS } from '../../../soma-video/server/video-read.js';
-import { createVideoStudio } from '../../../soma-video/server/studio.js';
+import { createVideoStudio, videoTeamTopic } from '../../../soma-video/server/studio.js';
+import { supabaseBroadcast } from '../../../soma-studio/src/api.js';
 import { BoardError, createBoardStore } from '../../../soma-video/server/boards.js';
 import { ASPECTS, BOARD_STEP_NAMES, jobBrief, LIMITS as BOARD_LIMITS, OWN_PICTURE_TYPES, roleOf } from '../../../soma-video/src/storyboard.js';
 import { notesOps, notesToRedo, parseNotes } from '../../../soma-video/src/notes.js';
@@ -891,6 +892,7 @@ export function createApiFunction({
 } = {}) {
   let apps;
   const verifyIdentity = createIdentityVerifier({ env });
+  const videoPing = supabaseBroadcast({ url: env.SUPABASE_URL, key: env.SUPABASE_ANON_KEY, fetchImpl });
   return async function handler(request) {
     apps ??= resolveApps(JSON.parse(
       await readFile(new URL('../apps.json', import.meta.url), 'utf8'),
@@ -918,7 +920,11 @@ export function createApiFunction({
         limits: videoReadLimits,
       }),
       // Puppet v0.6: VideoMaker's assets and jobs, and the team key the Mac's worker signs with.
-      videoStudio: createVideoStudio({ blobs: getStoreImpl({ name: 'soma-video-studio', consistency: 'strong' }) }),
+      videoStudio: createVideoStudio({
+        blobs: getStoreImpl({ name: 'soma-video-studio', consistency: 'strong' }),
+        // A queued job pings the worker's realtime topic, so the worker need not poll this function.
+        onQueued: (job) => videoPing([{ topic: videoTeamTopic(env.STUDIO_TEAM_KEY ?? ''), event: 'job', payload: { id: job.id, app: job.app } }]),
+      }),
       // Puppet v0.7: storyboards, in the same store.
       videoBoards: createBoardStore({ blobs: getStoreImpl({ name: 'soma-video-studio', consistency: 'strong' }) }),
       teamKey: env.STUDIO_TEAM_KEY ?? '',
