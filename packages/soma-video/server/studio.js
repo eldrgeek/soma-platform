@@ -20,6 +20,8 @@
  * Written 2026-10-22 by Claude Opus 5.5 (CCc) for Mike Wolf, bead sp-h3i.
  */
 
+import { createHmac } from 'node:crypto';
+
 import { JOB_STATUSES, JOB_STEPS, MAX_NOTE, STEP_NAMES } from '../src/jobs.js';
 import { BOARD_STEP_NAMES, LIMITS } from '../src/storyboard.js';
 
@@ -62,7 +64,24 @@ export function cleanProgress(progress) {
   return { label: label.slice(0, 200), done, total };
 }
 
-export function createVideoStudio({ blobs, now = () => new Date(), id = () => `job-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}` }) {
+// The realtime topic the VideoMaker worker on Mike's Mac listens on. A queued job pings it, so the worker
+// picks the job up in about a second instead of polling this site's functions (each poll is a Netlify
+// Function call; polling every 20 s overran the Free plan on 2026-11-30). Like the studio topics, the name
+// is keyed with the team key, so only a holder of the key can listen.
+export function videoTeamTopic(teamKey) {
+  return `soma-video-team-${createHmac('sha256', teamKey || 'unkeyed').update('video-team').digest('hex').slice(0, 20)}`;
+}
+
+export function createVideoStudio({ blobs, now = () => new Date(), id = () => `job-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, onQueued = async () => {} }) {
+  // A lost ping only delays the job until the worker's next safety poll.
+  async function queued(job) {
+    try {
+      await onQueued(job);
+    } catch (error) {
+      console.warn('video job ping failed', error instanceof Error ? error.message : error);
+    }
+  }
+
   async function listKeys(prefix) {
     const { blobs: found } = await blobs.list({ prefix });
     return found.map((entry) => entry.key);
@@ -111,6 +130,7 @@ export function createVideoStudio({ blobs, now = () => new Date(), id = () => `j
       const at = now().toISOString();
       const job = { id: id(), app, data, rowId, field, step, note: note.trim(), by, status: 'queued', log: [], report: '', createdAt: at, updatedAt: at };
       await blobs.setJSON(jobKey(app, job.id), job);
+      await queued(job);
       return job;
     },
 
@@ -125,6 +145,7 @@ export function createVideoStudio({ blobs, now = () => new Date(), id = () => `j
         status: held ? 'held' : 'queued', log: [], report: '', createdAt: at, updatedAt: at,
       };
       await blobs.setJSON(jobKey(app, job.id), job);
+      if (!held) await queued(job);
       return job;
     },
 
@@ -140,6 +161,7 @@ export function createVideoStudio({ blobs, now = () => new Date(), id = () => `j
         : { ...job, status: 'failed', report: `Not run: declined by ${by}.`, updatedAt: at };
       const { modified } = await blobs.setJSON(jobKey(app, jobId), next, stored.etag ? { onlyIfMatch: stored.etag } : {});
       if (modified === false) throw new Error(`Job ${jobId} changed; try again`);
+      if (release) await queued(next);
       return next;
     },
 
