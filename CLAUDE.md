@@ -18,6 +18,8 @@ last_reviewed: 2026-06-23
 
 **`soma-meter` (`@soma/meter`)** — same consumed-package pattern: spend gate + `usage_events` writes via injected `store` (`createSupabaseRestStore` for PostgREST parity with PlayMaker); no env reads in the package. Reference schema in `packages/soma-meter/sql/schema.sql` (already applied in the shared project for `playmaker`). Tests: `cd packages/soma-meter && npm test`.
 
+**`soma-ask` (`@soma/ask`)** — the instant-change ask loop any app's "Change" box uses: warm `claude -p` sessions per model (CLI backend, Mac) or `messages.create` (API backend, a server with a key), Haiku first with Sonnet as second opinion, and the app's own validator deciding. Lifted from code-film's editor and soma-rooms' `ui-ask.js` (mail projects-meta#981). Which change goes where: projects-meta `_estate/APP-ROUTING.md`. Tests: `cd packages/soma-ask && npm test` (stand-in CLI, no key).
+
 **Key docs** (read in this order):
 - [README.md](README.md) — packages + consuming sites overview.
 - [BREADCRUMBS.md](BREADCRUMBS.md) — the dist/netlify.toml layout (Chesterton's fence); read before touching build config.
