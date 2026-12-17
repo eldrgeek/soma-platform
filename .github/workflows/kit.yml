@@ -15,6 +15,7 @@ on:
       - 'packages/soma-meter/**'
       - 'packages/soma-ask/**'
       - 'packages/soma-link-preview/**'
+      - 'packages/soma-ask-box/**'
       - 'packages/soma-catalog/**'
       - 'packages/soma-puppet-runtime/src/parser.js'
       - 'packages/soma-puppet-runtime/src/render.js'
@@ -33,6 +34,7 @@ on:
       - 'packages/soma-meter/**'
       - 'packages/soma-ask/**'
       - 'packages/soma-link-preview/**'
+      - 'packages/soma-ask-box/**'
       - 'packages/soma-catalog/**'
       - 'packages/soma-puppet-runtime/src/parser.js'
       - 'packages/soma-puppet-runtime/src/render.js'
@@ -145,6 +147,10 @@ jobs:
       - name: soma-link-preview — test
         working-directory: packages/soma-link-preview
         run: timeout 5m npm test
+
+      - name: soma-ask-box — test
+        working-directory: packages/soma-ask-box
+        run: npm test
 
       # The component catalog: one record per Puppet word. Its tests fail when the parser gains a word
       # with no record, or a record's placement, version, rendering or pin stops being true.
