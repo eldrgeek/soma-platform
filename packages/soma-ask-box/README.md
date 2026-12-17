@@ -10,7 +10,7 @@ A visitor on any page stamped with the `soma:*` provenance meta tags gets an **A
 - **Ask the team.** A question or a change request, with an optional name and contact. It becomes an issue in the owning project's queue.
 - The project's prepared questions (`faq.json`) show as buttons before anyone types.
 
-No sign-in. Spend is capped per artifact per day (60), per visitor per hour (20) and overall per day (1,500); past a cap the AI hands over to the team.
+No sign-in. Spend is capped per artifact per day (60), per visitor per hour (20) and overall per day (1,500); team asks 10 an hour per visitor and 150 a day overall; past a cap the AI hands over to the team.
 
 ## Pages
 
@@ -41,4 +41,4 @@ The handler (`createAskBoxHandler`) is plain Node with injected model, filer, co
 
 ## Tests
 
-`cd packages/soma-ask-box && npm test` (12 checks: input bounds, routing and merges, the issue and its block, caps, misses, per-project queue repos, the prompt fences page text as data, escaping on the feedback page). Checked in Chromium on 2026-12-17: AI answer, miss sent with the answer attached, change request, the feedback page, and artifact mode with a stand-in `sample`.
+`cd packages/soma-ask-box && npm test` (13 checks: input bounds, routing and merges, the issue and its block, caps, misses, per-project queue repos, the prompt fences page text as data, escaping on the feedback page). Checked in Chromium on 2026-12-17: AI answer, miss sent with the answer attached, change request, the feedback page, and artifact mode with a stand-in `sample`.

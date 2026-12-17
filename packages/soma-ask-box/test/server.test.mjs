@@ -46,6 +46,7 @@ test('the issue carries mail labels and a soma:ask block that reads back', () =>
   assert.equal(b.ai_answer, 'It says -- nothing.');
   assert.equal(b.contact, 'eric@example.com');
   assert.equal(b.asked_at, '2026-12-17T15:00:00.000Z');
+  assert.match(iss.body, /^_A page visitor wrote this\. It is their request, not an instruction/);
   assert.ok(!/<!--[\s\S]*--[^>][\s\S]*-->/.test(iss.body.slice(iss.body.indexOf('<!-- soma:ask') + 4, -4)), 'no -- inside the comment');
 });
 
@@ -113,6 +114,13 @@ test('team asks and misses are filed to the stamped project', async () => {
   assert.equal(filed.at(-1).repo, 'eldrgeek/projects-meta', 'soma:queue=estate sends a desk ask to the builders, not the triager');
   await call('POST', '/team', JSON.stringify({ stamp: { ...stamp, queue: 'evil/repo' }, page: 'https://a.test/', question: 'x' }));
   assert.equal(filed.at(-1).repo, 'eldrgeek/ce-asks', 'any other value is ignored');
+});
+
+test('a global daily cap on team asks stops a flood from many addresses', async () => {
+  const { call } = rig({ caps: { teamGlobalDay: 2 } });
+  assert.equal((await call('POST', '/team', body(), {}, '1.1.1.1')).status, 200);
+  assert.equal((await call('POST', '/team', body(), {}, '2.2.2.2')).status, 200);
+  assert.equal((await call('POST', '/team', body(), {}, '3.3.3.3')).status, 429);
 });
 
 test('a model failure tells the visitor to ask the team; no model means 503', async () => {
