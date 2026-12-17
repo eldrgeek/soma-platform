@@ -7,5 +7,5 @@
     "rootDir": "..",
     "allowJs": false
   },
-  "include": ["fixtures/cap-error-consumer.ts"]
+  "include": ["fixtures/cap-error-consumer.ts", "fixtures/wallet-consumer.ts"]
 }

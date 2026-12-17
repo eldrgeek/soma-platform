@@ -1,7 +1,7 @@
 {
   "name": "@soma/meter",
   "version": "1.0.0",
-  "description": "SOMA usage metering — spend gate, cap arithmetic, and usage_events writes (PlayMaker extraction).",
+  "description": "SOMA usage metering — spend gate, cap arithmetic, usage_events writes (PlayMaker extraction), and the prepaid AI-credits wallet with Stripe Checkout top-ups.",
   "type": "module",
   "main": "src/index.js",
   "types": "src/index.d.ts",
@@ -10,7 +10,8 @@
       "types": "./src/index.d.ts",
       "default": "./src/index.js"
     },
-    "./schema": "./sql/schema.sql"
+    "./schema": "./sql/schema.sql",
+    "./wallet-schema": "./sql/wallet.sql"
   },
   "files": [
     "src",
