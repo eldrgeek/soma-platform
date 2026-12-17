@@ -20,6 +20,8 @@ last_reviewed: 2026-06-23
 
 **`soma-ask` (`@soma/ask`)** — the instant-change ask loop any app's "Change" box uses: warm `claude -p` sessions per model (CLI backend, Mac) or `messages.create` (API backend, a server with a key), Haiku first with Sonnet as second opinion, and the app's own validator deciding. Lifted from code-film's editor and soma-rooms' `ui-ask.js` (mail projects-meta#981). Which change goes where: projects-meta `_estate/APP-ROUTING.md`. Tests: `cd packages/soma-ask && npm test` (stand-in CLI, no key).
 
+**`soma-ask-box` (`@soma/ask-box`)** — the Ask button on any page stamped with `soma:*` provenance: "Ask the AI" (Haiku answers from the page, capped per artifact/visitor/day) and "Ask the team" (lands as a projects-meta mail issue, `ask:team` / `ask:ai-miss`, or in a project's own `ask_queue` repo from handles.json). Service `bin/serve.mjs` behind `/ask-box/` on the VPS; claude.ai artifacts inline the script and use their `sample` capability. Mail projects-meta#1095. Tests: `cd packages/soma-ask-box && npm test`.
+
 **Key docs** (read in this order):
 - [README.md](README.md) — packages + consuming sites overview.
 - [BREADCRUMBS.md](BREADCRUMBS.md) — the dist/netlify.toml layout (Chesterton's fence); read before touching build config.

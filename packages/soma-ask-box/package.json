@@ -1,0 +1,20 @@
+{
+  "name": "@soma/ask-box",
+  "version": "0.1.0",
+  "description": "Ask box for any stamped artifact page: visitors ask a fast model about the page, or ask the team for a change or a clarification; team asks and unhelpful AI answers land in the owning project's mail queue.",
+  "type": "module",
+  "main": "src/server.mjs",
+  "exports": {
+    ".": "./src/server.mjs",
+    "./artifact": "./src/artifact.mjs"
+  },
+  "bin": {
+    "soma-ask-box": "bin/serve.mjs"
+  },
+  "files": ["src", "bin", "README.md"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node bin/serve.mjs"
+  }
+}
