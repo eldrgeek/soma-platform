@@ -57,6 +57,13 @@ if [[ "$MODE" != "verify" ]]; then
       cp "$PKG_DIR/$f" "$DIST_DIR/$f"
     fi
   done
+  # soma-link-preview: hover cards on links between artifacts (pages inline it with provenance link-previews;
+  # the CDN copy is for pages that load it by script tag)
+  LP="$REPO_DIR/packages/soma-link-preview/src/soma-link-preview.js"
+  if ! diff -q "$LP" "$DIST_DIR/soma-link-preview.js" >/dev/null 2>&1; then
+    echo "sync: soma-link-preview.js (packages/soma-link-preview -> dist)"
+    cp "$LP" "$DIST_DIR/soma-link-preview.js"
+  fi
   for f in soma-assist-core.js soma-assist-core.css; do
     if ! diff -q "$CORE_DIR/dist/$f" "$DIST_DIR/$f" >/dev/null 2>&1; then
       echo "sync: $f (packages/soma-assist-core -> dist)"
