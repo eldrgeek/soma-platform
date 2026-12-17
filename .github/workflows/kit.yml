@@ -14,6 +14,7 @@ on:
       - 'packages/soma-discovery/**'
       - 'packages/soma-meter/**'
       - 'packages/soma-ask/**'
+      - 'packages/soma-link-preview/**'
       - 'packages/soma-catalog/**'
       - 'packages/soma-puppet-runtime/src/parser.js'
       - 'packages/soma-puppet-runtime/src/render.js'
@@ -31,6 +32,7 @@ on:
       - 'packages/soma-discovery/**'
       - 'packages/soma-meter/**'
       - 'packages/soma-ask/**'
+      - 'packages/soma-link-preview/**'
       - 'packages/soma-catalog/**'
       - 'packages/soma-puppet-runtime/src/parser.js'
       - 'packages/soma-puppet-runtime/src/render.js'
@@ -137,6 +139,11 @@ jobs:
       # The instant-change ask loop: warm sessions and the second opinion, against a stand-in CLI.
       - name: soma-ask — test
         working-directory: packages/soma-ask
+        run: timeout 5m npm test
+
+      # Hover cards on links between artifacts: link matching and card text (the browser test runs locally).
+      - name: soma-link-preview — test
+        working-directory: packages/soma-link-preview
         run: timeout 5m npm test
 
       # The component catalog: one record per Puppet word. Its tests fail when the parser gains a word

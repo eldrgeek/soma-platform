@@ -1,0 +1,13 @@
+{
+  "name": "@soma/link-preview",
+  "version": "1.0.0",
+  "description": "Hover a link to another SOMA artifact to see what it is; click to go there. One dependency-free file, inline or by script tag.",
+  "main": "src/soma-link-preview.js",
+  "files": ["src", "README.md"],
+  "scripts": {
+    "test": "node --test test/unit.test.js",
+    "test:browser": "node test/browser.test.js"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
