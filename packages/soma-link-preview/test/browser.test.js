@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'soma-link-preview.js'), 'utf8');
 const index = { entries: {
   'https://claude.ai/artifact/Tr5Hu9QeZx4TNyK9WUjgsq': { t: 'Artifact Gallery', d: 'Every artifact we built, with the conversation that made it.', k: 'page', p: 'Engineering Management', m: '2026-11-12' },
-  'https://somastudios.ai/story/': { t: 'Our story', d: 'How SOMA Studios began.', k: 'site', p: 'SOMA Studios' },
+  'somastudios.ai/story': { t: 'Our story', d: 'How SOMA Studios began.', k: 'site', p: 'SOMA Studios' },
 } };
 const page = `<!DOCTYPE html><html><head><title>t</title>
 <script type="application/json" id="soma-link-index">${JSON.stringify(index).replace(/</g, '\\u003c')}</script></head>

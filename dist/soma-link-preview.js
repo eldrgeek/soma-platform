@@ -44,12 +44,13 @@
     return host + path + (q ? '?' + q : '');
   }
 
-  // Index keys may be written any way; look-ups go through normalize on both sides.
+  // Index keys may be written any way, including already normalised ("somastudios.ai/story", which is how
+  // provenance writes them); look-ups go through normalize on both sides.
   function buildIndex(entries) {
     var out = {};
     if (!entries) return out;
     Object.keys(entries).forEach(function (k) {
-      var key = normalize(k);
+      var key = normalize(/^[a-z][a-z0-9+.-]*:|^\/\//i.test(k) ? k : 'https://' + k);
       if (key && entries[k] && typeof entries[k] === 'object') out[key] = entries[k];
     });
     return out;

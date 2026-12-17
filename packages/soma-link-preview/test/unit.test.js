@@ -36,6 +36,12 @@ test('lookup finds an entry however the key was written, and skips the page itse
   assert.equal(L.lookup(idx, 'https://example.com/', ''), null);
 });
 
+test('buildIndex takes keys already normalised, as provenance writes them', () => {
+  const idx = L.buildIndex({ 'somastudios.ai/story': { t: 'Our story' }, 'claude.ai/artifact/AAA': { t: 'Gallery' } });
+  assert.equal(L.lookup(idx, 'https://somastudios.ai/story/', '').t, 'Our story');
+  assert.equal(L.lookup(idx, 'https://claude.ai/artifact/AAA', '').t, 'Gallery');
+});
+
 test('cardText: kind, project and date on top, then title, description and where the click goes', () => {
   const t = L.cardText({ t: 'Mira', d: 'A song for Mira.', k: 'video', p: 'SOMA Studios', m: '2026-11-10' }, 'https://youtu.be/xyz');
   assert.deepEqual(t, { kind: 'Film · SOMA Studios · 2026-11-10', title: 'Mira', desc: 'A song for Mira.', go: 'Click to open · youtu.be' });
