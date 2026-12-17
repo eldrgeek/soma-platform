@@ -11,6 +11,7 @@
 //   HANDLES              path of projects-meta _estate/projects/handles.json (to map @CE -> eric-revenue)
 //   FAQ_DIR              folder holding <slug>/faq.json (a projects-meta _estate/projects checkout)
 //   ASK_CAP_ARTIFACT_DAY, ASK_CAP_VISITOR_HOUR, ASK_CAP_GLOBAL_DAY   spend caps (defaults 60, 20, 1500)
+//   ASK_CAP_TOTAL        lifetime AI answers before the AI stops for good (0 = none); counts survive restarts
 //   ASK_ORIGINS          comma-separated origins allowed to call it; default any (the caps are the guard)
 //
 // Written 2026-12-17 by Claude (Opus 5.5) for Mike Wolf, SOMA Studios thread "SS: Add ask box to artifact pages".
@@ -54,6 +55,7 @@ const handle = createAskBoxHandler({
     perArtifactDay: +env.ASK_CAP_ARTIFACT_DAY || DEFAULT_CAPS.perArtifactDay,
     perVisitorHour: +env.ASK_CAP_VISITOR_HOUR || DEFAULT_CAPS.perVisitorHour,
     globalDay: +env.ASK_CAP_GLOBAL_DAY || DEFAULT_CAPS.globalDay,
+    total: +env.ASK_CAP_TOTAL || 0,
   },
   faq: async (slug) => {
     if (!env.FAQ_DIR || !/^[a-z0-9-]+$/.test(slug)) return [];

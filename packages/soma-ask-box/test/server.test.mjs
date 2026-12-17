@@ -123,6 +123,18 @@ test('a global daily cap on team asks stops a flood from many addresses', async 
   assert.equal((await call('POST', '/team', body(), {}, '3.3.3.3')).status, 429);
 });
 
+test('a lifetime total stops the AI for good, across days', async () => {
+  let t = Date.parse('2026-12-17T12:00:00Z');
+  const { call } = rig({ caps: { total: 2 }, now: () => t });
+  assert.equal((await call('POST', '/ai', body())).status, 200);
+  t += 86400e3;
+  assert.equal((await call('POST', '/ai', body(), {}, '9.9.9.9')).status, 200);
+  const r = await call('POST', '/ai', body(), {}, '8.8.8.8');
+  assert.equal(r.status, 429);
+  assert.match(r.json.error, /budget/);
+  assert.equal((await call('GET', '/faq', '', { project: '@CE', artifact: 'ce-hub' })).json.ai, false);
+});
+
 test('a model failure tells the visitor to ask the team; no model means 503', async () => {
   const { call } = rig({ ask: async () => { throw new Error('boom'); } });
   const r = await call('POST', '/ai', body());

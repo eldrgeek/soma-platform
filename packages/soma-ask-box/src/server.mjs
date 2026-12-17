@@ -24,7 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const DEFAULT_MODEL = 'claude-haiku-5-5';
-export const DEFAULT_CAPS = { perArtifactDay: 60, perVisitorHour: 20, globalDay: 1500, teamPerVisitorHour: 10, teamGlobalDay: 150 };
+export const DEFAULT_CAPS = { perArtifactDay: 60, perVisitorHour: 20, globalDay: 1500, teamPerVisitorHour: 10, teamGlobalDay: 150, total: 0 };  // total: lifetime AI answers, 0 = no limit
 const QUEUE_REPO = 'eldrgeek/projects-meta';
 
 // ---------- input ----------
@@ -242,7 +242,7 @@ export function createFileCounter(file, { keepMs = 3 * 86400e3 } = {}) {
   try { m = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
   fs.mkdirSync(path.dirname(file), { recursive: true });
   let dirty = false;
-  const flush = () => { if (!dirty) return; dirty = false; const cut = Date.now() - keepMs; for (const [k, v] of Object.entries(m)) if (v.t < cut) delete m[k]; fs.writeFileSync(file, JSON.stringify(m)); };
+  const flush = () => { if (!dirty) return; dirty = false; const cut = Date.now() - keepMs; for (const [k, v] of Object.entries(m)) if (v.t < cut && !k.startsWith('total|')) delete m[k]; fs.writeFileSync(file, JSON.stringify(m)); };
   setInterval(flush, 5000).unref?.();
   return {
     async incr(key) { const v = m[key] || { n: 0 }; v.n += 1; v.t = Date.now(); m[key] = v; dirty = true; return v.n; },
@@ -277,6 +277,9 @@ export function createAskBoxHandler(o) {
   const json = (status, obj, origin) => ({ status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors(origin) }, body: JSON.stringify(obj) });
   const visitor = (req) => crypto.createHash('sha256').update(`${salt}|${day(now())}|${req.ip || ''}|${req.headers?.['user-agent'] || ''}`).digest('hex').slice(0, 16);
 
+  // A lifetime stop on AI answers (Mike, 2026-12-17: "$50" total, "$15 a month"), kept under a key that never expires.
+  const totalLeft = async () => !caps.total || (await counter.peek('total|ai')) < caps.total;
+
   async function loadFaq(project) {
     try { const f = await faqFor(slugFor(project, map), project); return Array.isArray(f) ? f.filter((x) => x && x.q).slice(0, 30).map((x) => ({ q: clean(x.q, 300), a: clean(x.a, 1500) })) : []; }
     catch { return []; }
@@ -294,7 +297,7 @@ export function createAskBoxHandler(o) {
       if (!PROJECT_RE.test(project)) return json(400, { error: 'project?' }, origin);
       const faq = await loadFaq(project);
       const left = Math.max(0, caps.perArtifactDay - (await counter.peek(`a|${clean(req.query?.artifact, 80)}|${day(now())}`)));
-      return json(200, { faq, ai: !!o.ask && left > 0 }, origin);
+      return json(200, { faq, ai: !!o.ask && left > 0 && (await totalLeft()) }, origin);
     }
 
     if (req.method !== 'POST') return json(404, { error: 'not found' }, origin);
@@ -307,11 +310,13 @@ export function createAskBoxHandler(o) {
       const v = visitor(req);
       if (await counter.incr(`v|${v}|${hour(t)}`) > caps.perVisitorHour) return json(429, { error: 'Too many questions this hour. Ask the team instead.', team: true }, origin);
       if (await counter.incr(`g|${day(t)}`) > caps.globalDay) return json(429, { error: 'The AI has answered all it can today. Ask the team instead.', team: true }, origin);
+      if (!(await totalLeft())) return json(429, { error: 'The AI has used its budget. Ask the team instead.', team: true }, origin);
       const used = await counter.incr(`a|${item.artifact}|${day(t)}`);
       if (used > caps.perArtifactDay) return json(429, { error: 'The AI has answered all it can for this page today. Ask the team instead.', team: true }, origin);
       const faq = await loadFaq(item.project);
       try {
         const { text, model } = await o.ask(buildAiPrompt(item, faq));
+        await counter.incr('total|ai');
         log({ at: new Date(t).toISOString(), ev: 'ai', id: item.id, artifact: item.artifact, project: item.project, ms: now() - t, model });
         return json(200, { id: item.id, answer: text || 'The page does not say. Press "Ask the team".', model, left: caps.perArtifactDay - used }, origin);
       } catch (e) {
