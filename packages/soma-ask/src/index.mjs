@@ -214,7 +214,8 @@ export function createAskLoop({ backend, system, user = (x) => String(x), check 
   const sys = typeof system === 'function' ? system : () => system;
   async function one(model, input) {
     let r;
-    try { r = await backend.ask({ model, system: sys(input), user: user(input) }); } catch (e) { return { model, ms: 0, how: backend.name, problems: [e.message] }; }
+    const t0 = Date.now();
+    try { r = await backend.ask({ model, system: sys(input), user: user(input) }); } catch (e) { return { model, ms: Date.now() - t0, how: backend.name, problems: [e.message] }; }
     const answer = parseObject(r.text);
     const problems = answer == null ? [`the answer was not JSON: ${String(r.text).trim().slice(0, 120)}`] : [...(answer.sure === false ? ['it said it is not sure'] : []), ...(check(answer, input) || [])];
     return { answer, model: r.model || model, ms: r.ms, how: r.how, problems };
