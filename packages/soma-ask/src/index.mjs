@@ -203,16 +203,19 @@ export function createApiBackend({ client, effort = 'low', maxTokens = 2000 } = 
  *   user    (input) => the user message; default String(input)
  *   check   (answer, input) => a list of problems; empty means the answer may be used. `sure: false` always counts as one.
  *   onStep  ({ stage, model, ms, how, problems }) for the page's "asking haiku... answered in 1.8 s" line
- * ask(input, { only }) resolves { answer, model, ms, how, tried } or throws an Error with .code ('no_answer') and .tried.
+ *   keepLast (answer, problems, input) => true to use the LAST model's answer even with problems (an app whose
+ *          validator repairs answers, such as SOMA Rooms' bar layout, which drops unknown controls). Default: never.
+ * ask(input, { only }) resolves { answer, model, ms, how, tried, problems } or throws an Error with .code ('no_answer') and .tried.
  * The second model is asked only when the first answer is not JSON, fails the check, or says it is not sure.
  * `only` asks one model with no second opinion (for timing runs).
  */
-export function createAskLoop({ backend, system, user = (x) => String(x), check = () => [], fast = FAST_MODEL, second = SECOND_MODEL, onStep = () => {} }) {
+export function createAskLoop({ backend, system, user = (x) => String(x), check = () => [], fast = FAST_MODEL, second = SECOND_MODEL, onStep = () => {}, keepLast = () => false }) {
   if (!backend || typeof backend.ask !== 'function') throw new Error('createAskLoop needs a backend');
   const sys = typeof system === 'function' ? system : () => system;
   async function one(model, input) {
     let r;
-    try { r = await backend.ask({ model, system: sys(input), user: user(input) }); } catch (e) { return { model, ms: 0, how: backend.name, problems: [e.message] }; }
+    const t0 = Date.now();
+    try { r = await backend.ask({ model, system: sys(input), user: user(input) }); } catch (e) { return { model, ms: Date.now() - t0, how: backend.name, problems: [e.message] }; }
     const answer = parseObject(r.text);
     const problems = answer == null ? [`the answer was not JSON: ${String(r.text).trim().slice(0, 120)}`] : [...(answer.sure === false ? ['it said it is not sure'] : []), ...(check(answer, input) || [])];
     return { answer, model: r.model || model, ms: r.ms, how: r.how, problems };
@@ -226,7 +229,10 @@ export function createAskLoop({ backend, system, user = (x) => String(x), check 
         const a = await one(model, input);
         tried.push({ model: a.model, ms: a.ms, how: a.how, problems: a.problems });
         onStep({ stage: 'answered', model: a.model, ms: a.ms, how: a.how, problems: a.problems });
-        if (!a.problems.length) return { answer: a.answer, model: a.model, ms: tried.reduce((t, x) => t + x.ms, 0), how: a.how, tried };
+        const last = model === models[models.length - 1];
+        if (!a.problems.length || (last && a.answer != null && keepLast(a.answer, a.problems, input))) {
+          return { answer: a.answer, model: a.model, ms: tried.reduce((t, x) => t + x.ms, 0), how: a.how, tried, problems: a.problems };
+        }
       }
       const last = tried[tried.length - 1];
       throw Object.assign(new Error(`no usable answer: ${last.problems.join('; ')}`), { code: 'no_answer', tried });

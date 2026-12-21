@@ -25,7 +25,7 @@ const { answer, model, ms, how, tried } = await loop.ask({ ask: 'put Record and 
 |---|---|
 | `createCliBackend({ claude, cwd, warm, maxTurns, idleMs, effort })` | One long-lived `claude -p --input-format stream-json` process per model. Replaced when the system prompt changes or after `maxTurns` (12) requests; stopped after `idleMs` (15 min) idle; a one-shot call when it fails. Runs from a neutral directory with no tools, MCP or settings, so no CLAUDE.md or hooks load. `warmUp(model, system)` starts one ahead of the first request. |
 | `createApiBackend({ client, effort })` | The same over `messages.create` at low effort. For a service with a key (soma-rooms on the VPS). |
-| `createAskLoop({ backend, system, user, check, fast, second, onStep })` | Haiku 5.5 first, Sonnet 5.5 as the second opinion. `ask(input, { only })` resolves `{ answer, model, ms, how, tried }` or throws `code: 'no_answer'` with `tried`. |
+| `createAskLoop({ backend, system, user, check, fast, second, onStep, keepLast })` | Haiku 5.5 first, Sonnet 5.5 as the second opinion. `ask(input, { only })` resolves `{ answer, model, ms, how, tried, problems }` or throws `code: 'no_answer'` with `tried`. `keepLast(answer, problems)` returning true uses the last model's answer despite problems, for a validator that repairs (Rooms' bar layout). |
 | `routeByWords(rules, fallback)` | Picks one recipe from the request's words, so each call carries one recipe and nothing else. |
 | `parseObject`, `readRecipe` | The first `{...}` in a reply; a recipe without its front matter. |
 
