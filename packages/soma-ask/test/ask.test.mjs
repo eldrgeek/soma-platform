@@ -101,6 +101,19 @@ test('when every model fails the check, ask throws no_answer with what was tried
   } finally { b.stop(); }
 });
 
+test('keepLast: the last model\'s answer is used with its problems when the app says so; the first never is', async () => {
+  const b = cli();
+  try {
+    const seen = [];
+    const loop = createAskLoop({ backend: b, system: 'S', check: () => ['dropped "Foo"'], keepLast: (ans, problems) => { seen.push(problems); return true; } });
+    const r = await loop.ask('x');
+    assert.equal(r.model, SECOND_MODEL);
+    assert.deepEqual(r.problems, ['dropped "Foo"']);
+    assert.equal(r.tried.length, 2);
+    assert.equal(seen.length, 1, 'only the last model is offered to keepLast');
+  } finally { b.stop(); }
+});
+
 test('only: one model, no second opinion', async () => {
   const b = cli();
   try {
